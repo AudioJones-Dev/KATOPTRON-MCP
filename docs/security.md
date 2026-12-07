@@ -16,6 +16,30 @@ This page is deliberately blunt about what the controls do and do not buy you.
 | Another local process drives WDA directly | Low | Out of scope; bind WDA forwarding to localhost |
 | Anyone on the network drives the HTTP transport | Low | Bind to `127.0.0.1`, no auth, use a proxy if remote |
 | Audit log leaks typed secrets | Low | Text is stored as length + digest, never clear text |
+| The live monitor is watched by another local process | Low | Loopback bind; viewing is unauthenticated by design, control is token-gated |
+
+## The live monitor
+
+`serve --monitor` (or `katoptron monitor`) starts a loopback web page with the
+screen, an action feed and pause/resume. It is supervision, not a second control
+surface:
+
+- **Viewing needs no token.** Anyone who can reach the port can see the screen
+  and the action names. Treat it like a screen: bind it to `127.0.0.1`, which is
+  the default.
+- **Control needs a per-run token.** `POST /pause` and `/resume` require
+  `x-katoptron-token`; comparisons are constant-time; without it they return 403.
+- **No touch-through.** The image is not clickable. Taps still go through MCP
+  tools, policy and audit.
+- **Pause is the kill switch.** It creates the same `.katoptron/PAUSED` file the
+  policy checks, so it stops capture and every tool call. Resume deletes it.
+- **The feed reuses audit redaction.** Typed text appears as `chars` + a SHA-256
+  prefix in the live feed too.
+- The page renders device-derived strings with `textContent` under a strict CSP,
+  so a malicious label cannot inject script.
+
+It does **not** make confirmation tokens human-only. That gap remains; see
+[deployment](deployment.md) gap 25. Full detail: [monitor](monitor.md).
 
 ## The policy choke point
 

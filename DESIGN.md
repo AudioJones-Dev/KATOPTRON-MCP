@@ -141,6 +141,18 @@ The audit log is not tamper-proof against someone with write access to the files
 
 There is no multi-device routing in 0.1.0. One process owns one phone. Two clients can talk to the same server (and therefore the same phone); the policy rate limit is the only thing serialising them. If you need two phones, run two servers with different configs and state dirs.
 
+## 8a. Live monitor
+
+The monitor is a loopback HTTP server started by `serve --monitor`, `katoptron monitor`, or `monitor.enabled`. It serves a self-contained page with an MJPEG stream, an SSE feed of guarded calls, and token-gated pause/resume.
+
+Design choices worth stating:
+
+- **Same process as the MCP server.** WDA supports one useful session; a separate process would race the MCP server for it. Sharing the runtime means one device session, one policy, one audit trail.
+- **Demand-driven capture.** A `FrameStream` captures only while a viewer is connected (plus a 10-second grace), deduplicates identical PNGs, and backs off when a capture is slower than the target interval. A still screen costs one capture cycle and no traffic.
+- **Capture is outside `guard`.** A 2 fps view would otherwise write 7,200 audit rows an hour. Capture still respects the kill switch via `shouldCapture`, and the feed only reports guarded actions, not frames.
+- **The live feed is not the record.** `runtime.events` is a 100-event ring buffer for display. `audit.jsonl` stays the durable log, and both apply the same typed-text redaction.
+- **Viewing implies trust.** The stream is unauthenticated on loopback; the token gates control only. The page renders device data with `textContent` and a strict CSP, and there is deliberately no touch-through: input goes through MCP tools or not at all.
+
 ## 9. Failure design
 
 Errors are classes (`KatoptronError` with `code`, `message`, `hint`) and the tool layer renders them as actionable text, never a stack trace:
@@ -176,6 +188,8 @@ The `doctor` command probes every backend and prints per-check hints. It exits n
 - `elements.test.ts` — WDA XML parsing (entities, wrapper tags, hidden elements), ref assignment, label/point resolution, stale refs, compaction, pixel→point mapping.
 - `wda.test.ts` — a **fake WDA HTTP server** asserts the exact endpoints and JSON bodies for session creation, source, taps, drags, keys, buttons and alerts; one test proves an unreachable endpoint produces a typed, actionable error.
 - `flows.test.ts` — record on one mock session, replay on a fresh one; failing step index; `expectText`; disk persistence.
+- `monitor.test.ts` — health/status/frame on the mock backend, token-gated pause and resume flipping the real kill switch, a paused monitor denying the next guarded action, and the live event feed redacting typed text.
+- `config.test.ts` / `version.test.ts` — UTF-8 BOM config files load, monitor defaults are off and loopback, and `package.json` matches the version the server reports.
 
 What is *not* covered: a physical iPhone. The code is written against the documented go-ios and WDA APIs, but protocol drift between WDA versions is real. The first field run should start with `katoptron doctor`, then `shot`, then a single tap. See "Known gaps".
 
@@ -188,6 +202,9 @@ What is *not* covered: a physical iPhone. The code is written against the docume
 5. **VibeView integration is best-effort.** Its CLI output is new and not versioned for third parties; the normaliser is tolerant but unproven against every release. It is marked as such in `doctor`.
 6. **HTTP transport is stateless and unauthenticated.** Bind it to localhost (the default) or put it behind a proxy that authenticates. It grants full device control to anyone who can reach `/mcp`.
 7. **Audit redaction is pattern-based.** Text that looks ordinary is logged as a hash, but the audit also records labels and coordinates, which can themselves be sensitive.
+8. **The monitor stream is unauthenticated.** Only control is token-gated. It is loopback-only by default and the docs say not to expose it, but a local process can watch the screen.
+9. **The monitor cannot approve.** Confirmation tokens still go to the model; the page can pause but not consent. MCP elicitation is the fix.
+10. **Frame deduplication is byte equality.** An animation is a new frame every capture, so a busy screen costs the full configured fps; there is no perceptual hash and no H.264.
 
 Deployment gaps — signing, config discovery, one-session-per-device, publishing — are tracked separately in [docs/deployment.md](docs/deployment.md), because they are about installing this thing rather than designing it.
 

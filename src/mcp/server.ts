@@ -4,8 +4,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { registerTools } from "./tools.js";
 import type { KatoptronRuntime } from "./runtime.js";
-
-const VERSION = "0.1.0";
+import { VERSION } from "../core/version.js";
+import { startMonitor, type MonitorHandle, type MonitorOptions } from "../monitor/server.js";
 
 const INSTRUCTIONS = `katoptron gives you a real iPhone.
 
@@ -21,11 +21,14 @@ Rules that matter:
 - Ask before anything that sends, posts, pays, deletes or calls someone.
 - Screenshots are the only source of truth for appearance; the tree has no colour or layout.
 - If a ref is refused as stale, observe again rather than guessing coordinates.
-- Record a sequence you will repeat: flow_record_start, do it, flow_record_stop. Replay it with flow_run, which needs no model.`;
+- Record a sequence you will repeat: flow_record_start, do it, flow_record_stop. Replay it with flow_run, which needs no model.
+- The operator may be watching a live monitor and can pause at any time. If calls start failing because the kill switch is on, stop and ask rather than retrying.`;
 
 export interface ServeOptions {
   host: string;
   port: number;
+  /** Start the live monitor alongside the MCP endpoint. */
+  monitor?: MonitorOptions;
 }
 
 export function createMcpServer(runtime: KatoptronRuntime): McpServer {
@@ -40,17 +43,43 @@ export function createMcpServer(runtime: KatoptronRuntime): McpServer {
   return server;
 }
 
+/**
+ * The monitor is supervision. A busy port must not take the MCP server down
+ * with it, so a failed start is reported and the tools keep working.
+ */
+async function startMonitorSafely(
+  runtime: KatoptronRuntime,
+  options: MonitorOptions | undefined,
+): Promise<MonitorHandle | undefined> {
+  if (!options) return undefined;
+  try {
+    return await startMonitor(runtime, options);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`katoptron monitor did not start: ${message}\n`);
+    return undefined;
+  }
+}
+
 /** MCP over stdio: how Claude Desktop, Codex, Claude Code and friends launch it. */
-export async function serveStdio(runtime: KatoptronRuntime): Promise<void> {
+export async function serveStdio(
+  runtime: KatoptronRuntime,
+  options: { monitor?: MonitorOptions } = {},
+): Promise<void> {
   const server = createMcpServer(runtime);
   const transport = new StdioServerTransport();
   await server.connect(transport);
+
+  // The monitor shares this process on purpose: a second process would open a
+  // second WDA session and lose to the first.
+  const monitor = await startMonitorSafely(runtime, options.monitor);
 
   let closing = false;
   const shutdown = async (): Promise<void> => {
     if (closing) return;
     closing = true;
     try {
+      if (monitor) await monitor.close();
       await runtime.close();
       await server.close();
     } finally {
@@ -174,10 +203,13 @@ export async function serveHttp(runtime: KatoptronRuntime, options: ServeOptions
     `katoptron ${VERSION} listening on http://${options.host}:${port}/mcp\n`,
   );
 
+  const monitor = await startMonitorSafely(runtime, options.monitor);
+
   let closing = false;
   const shutdown = async (): Promise<void> => {
     if (closing) return;
     closing = true;
+    if (monitor) await monitor.close();
     await new Promise<void>((resolve) => httpServer.close(() => resolve()));
     await runtime.close();
     process.exit(0);

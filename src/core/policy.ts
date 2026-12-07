@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { PolicyDeniedError, NeedsConfirmationError } from "./errors.js";
+import { stripBom } from "./text.js";
 import type { ActionKind } from "./types.js";
 
 export type ActionPolicy = "allow" | "confirm" | "deny";
@@ -106,7 +107,7 @@ export class Policy {
   static fromFile(file: string): Policy {
     if (!existsSync(file)) return new Policy(DEFAULT_PERMISSIONS);
     const raw = readFileSync(file, "utf8");
-    const parsed = JSON.parse(raw) as Partial<Permissions>;
+    const parsed = JSON.parse(stripBom(raw)) as Partial<Permissions>;
     const merged: Permissions = {
       ...DEFAULT_PERMISSIONS,
       ...parsed,
@@ -130,6 +131,13 @@ export class Policy {
   /** True when the operator pulled the kill switch. */
   paused(): boolean {
     return existsSync(this.permissions.killSwitchFile);
+  }
+
+  /** Sliding-window usage for display. Read-only: it records nothing. */
+  rateUsage(): { used: number; limit: number } {
+    const windowStart = Date.now() - 60_000;
+    const used = this.recentActions.filter((ts) => ts >= windowStart).length;
+    return { used, limit: this.permissions.maxActionsPerMinute };
   }
 
   /** Resolve the configured policy for a single action, ignoring arguments. */
@@ -258,7 +266,7 @@ export class Policy {
 
 export function loadPermissions(file: string): Permissions {
   if (!existsSync(file)) return DEFAULT_PERMISSIONS;
-  const parsed = JSON.parse(readFileSync(file, "utf8")) as Partial<Permissions>;
+  const parsed = JSON.parse(stripBom(readFileSync(file, "utf8"))) as Partial<Permissions>;
   return {
     ...DEFAULT_PERMISSIONS,
     ...parsed,

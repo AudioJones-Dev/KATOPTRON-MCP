@@ -72,6 +72,15 @@ test("the kill switch stops everything mutating", async () => {
   assert.equal(policy.evaluate({ action: "observe" }).effect, "deny");
 });
 
+test("rateUsage counts the window without consuming it", () => {
+  const policy = new Policy({ ...DEFAULT_PERMISSIONS, maxActionsPerMinute: 3 });
+  assert.deepEqual(policy.rateUsage(), { used: 0, limit: 3 });
+  policy.evaluate({ action: "tap" });
+  policy.evaluate({ action: "tap" });
+  assert.deepEqual(policy.rateUsage(), { used: 2, limit: 3 });
+  assert.deepEqual(policy.rateUsage(), { used: 2, limit: 3 }, "reading twice must not consume a slot");
+});
+
 test("rate limit is a hard ceiling", () => {
   const policy = new Policy({ ...DEFAULT_PERMISSIONS, maxActionsPerMinute: 3 });
   assert.equal(policy.evaluate({ action: "tap" }).effect, "allow");

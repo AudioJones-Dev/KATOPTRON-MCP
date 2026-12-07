@@ -28,6 +28,13 @@ const CONFIG_TEMPLATE = {
   mcp: {
     maxElements: 200,
   },
+  monitor: {
+    enabled: false,
+    host: "127.0.0.1",
+    port: 8789,
+    fps: 2,
+    control: true,
+  },
 };
 
 const STATE_GITIGNORE = `# Local device state: audit trail, screenshots, notes, recorded flows.

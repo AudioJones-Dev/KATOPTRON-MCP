@@ -221,12 +221,30 @@ node dist\cli\main.js serve --http --host 127.0.0.1 --port 8788
 
 There is **no authentication**. Localhost only, or behind an authenticating proxy. Anyone who can reach `/mcp` can drive the phone.
 
+## Live monitor
+
+Not an MCP tool: a loopback web page for a human. Start it with `serve
+--monitor`, a standalone `katoptron monitor`, or `monitor.enabled` in the config.
+The URL (with its control token) is printed to stderr.
+
+- `GET /` — page: live screen, action feed, pause/resume
+- `GET /stream.mjpg` / `GET /frame.png` — frames
+- `GET /events` — SSE feed of guarded calls
+- `GET /status.json` / `GET /health` — status
+- `POST /pause` / `POST /resume` — need `x-katoptron-token`
+
+Viewing is unauthenticated on loopback; only control needs the token. There is
+no touch-through: clicking the image does nothing. Details and limits:
+[monitor.md](monitor.md).
+
 ## CLI
 
 The same device layer is available without an MCP client:
 
 ```
 katoptron serve [--http] [--port 8788] [--host 127.0.0.1] [--backend ios-usb|vibeview|mock]
+                [--monitor] [--monitor-port 8789] [--monitor-fps 2]
+katoptron monitor [--port 8789] [--host 127.0.0.1] [--fps 2] [--no-control]
 katoptron doctor [--json]
 katoptron init [--force]
 katoptron status

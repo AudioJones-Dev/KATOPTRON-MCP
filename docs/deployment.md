@@ -11,6 +11,9 @@ It exists because the other docs answer *can* katoptron do X. This one answers *
 | Mock backend end to end | Verified: install, build, 24 tests, flow replay, MCP stdio |
 | WDA protocol layer | Verified against a fake HTTP server that asserts endpoints and payloads |
 | `ios-usb` with WDA appearing after startup | Verified against the fake server |
+| Live monitor (health, status, frame, pause/resume, events) | Verified against the mock backend in tests |
+| `serve --monitor` MCP stdio + monitor in one process | Verified end to end: 18 tools, initialize, status, observe, frame |
+| Config files with a UTF-8 BOM (PowerShell 5.1, Notepad) | Verified, fixed in 0.1.0 |
 | Physical iPhone | **Never run.** No device, no go-ios, no WDA in the build environment |
 | VibeView CLI | **Never run.** Implemented against documented commands |
 | npm install from a clean clone | Verified (auto-build via `prepare`) |
@@ -47,11 +50,11 @@ Severity is "how likely this stops a real deployment", not "how hard it is to fi
 
 | # | Gap | Severity | Detail |
 | --- | --- | --- | --- |
-| 12 | One WDA session per device | High | Two MCP clients (say Claude and Cursor) each spawn their own katoptron process. The second one's `POST /session` loses to the first. There is no shared daemon and no lock file, so the failure looks like a random WDA error. Run one client at a time, or stop the other server. |
+| 12 | One WDA session per device | High | Two MCP clients (say Claude and Cursor) each spawn their own katoptron process. The second one's `POST /session` loses to the first. There is no shared daemon and no lock file, so the failure looks like a random WDA error. The same applies to `katoptron monitor` run beside an MCP server: use `serve --monitor` instead. Run one client at a time, or stop the other server. |
 | 13 | One device per process | Medium | Documented, not solved. Two phones means two processes with two configs and two state dirs. No routing, no registry of devices. |
 | 14 | HTTP transport is stateless | Medium | Each request builds a new server and transport (`sessionIdGenerator: undefined`), so no `Mcp-Session-Id`, no resumability, and no server-side client identity. Legal per spec, but clients that expect session continuity will behave oddly. |
-| 15 | HTTP has no authentication | Medium | localhost only. Anyone who reaches `/mcp` has full device control subject to the policy file. Fine for a desk, not for a LAN. |
-| 16 | No service, tray, or autostart | Low | The process lifetime is the MCP client's. That is a reasonable design, but it means nothing restarts after a crash or a reboot. |
+| 15 | HTTP has no authentication | Medium | localhost only. Anyone who reaches `/mcp` has full device control subject to the policy file. Fine for a desk, not for a LAN. The monitor's stream has the same posture: unauthenticated on loopback, and only its pause/resume endpoint is token-gated. |
+| 16 | No service, tray, or autostart | Low | The process lifetime is the MCP client's. That is a reasonable design, but it means nothing restarts after a crash or a reboot. The monitor starts with `serve --monitor`, so it inherits the same lifetime. |
 
 ### State and operations
 
@@ -75,7 +78,7 @@ Severity is "how likely this stops a real deployment", not "how hard it is to fi
 
 | # | Gap | Severity | Detail |
 | --- | --- | --- | --- |
-| 25 | Confirmations reach the model, not the human | High | Documented in [security](security.md). If your client auto-approves tool calls, `act` is effectively `full`. MCP elicitation is the fix. |
+| 25 | Confirmations reach the model, not the human | High | Documented in [security](security.md). If your client auto-approves tool calls, `act` is effectively `full`. MCP elicitation is the fix. The monitor shows the request and can pause, but it cannot approve. |
 | 26 | `blockedApps` only guards launches | Medium | Tapping inside an already-open Wallet is not blocked. |
 
 ## The three that actually block a stranger
@@ -121,8 +124,9 @@ ios forward 8100 8100
 # 7. Expect "WDA ready".
 katoptron doctor
 
-# 8. Smoke test outside the MCP layer.
+# 8. Smoke test outside the MCP layer, and watch it on screen.
 katoptron observe --backend ios-usb
+katoptron monitor --backend ios-usb        # open the printed loopback URL
 
 # 9. Wire the client with an absolute config path and one client only.
 #    See docs/tools.md for the entry.
@@ -153,6 +157,7 @@ node --version
 ios list
 ios version            # if available
 Invoke-RestMethod http://127.0.0.1:8100/status
+Invoke-RestMethod http://127.0.0.1:8789/status.json   # when the monitor is running
 Get-Content "$env:USERPROFILE\.katoptron\audit.jsonl" -Tail 20
 ```
 
@@ -162,4 +167,4 @@ Redact the phone's UDID, labels from personal apps, and any screenshots before p
 
 - **A jailbreak path.** It would remove the signing problem by weakening the device. Not a trade this project makes.
 - **A hosted relay.** The value is that the phone and the server stay yours.
-- **A GUI as the primary interface.** A human-facing console for approvals and a live view is plausible; a desktop app that replaces the MCP server is not.
+- **A GUI as the primary interface.** The loopback monitor is a supervision page, not a replacement for the MCP server; a desktop app that owns the device is not planned.

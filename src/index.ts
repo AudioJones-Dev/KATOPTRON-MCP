@@ -36,9 +36,13 @@ export {
 export { RecordingSession, FlowStore, runFlow, stepAction, type Flow, type FlowStep } from "./core/flows.js";
 export { NoteStore } from "./core/notes.js";
 export { AuditLog, digestText } from "./core/audit.js";
+export { EventBus, type RuntimeEvent } from "./core/events.js";
+export { VERSION } from "./core/version.js";
 export { createBackend, resolveBackend } from "./core/registry.js";
 export { KatoptronRuntime } from "./mcp/runtime.js";
 export { createMcpServer, serveHttp, serveStdio } from "./mcp/server.js";
+export { startMonitor, type MonitorHandle, type MonitorOptions } from "./monitor/server.js";
+export { FrameStream, type LiveFrame } from "./monitor/frames.js";
 export { WdaClient } from "./backends/wda.js";
 export { IosUsbBackend } from "./backends/ios-usb.js";
 export { VibeviewBackend } from "./backends/vibeview.js";

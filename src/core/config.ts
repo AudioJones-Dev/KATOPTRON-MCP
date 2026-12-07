@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import type { BackendName } from "./types.js";
 import { BACKEND_NAMES } from "./types.js";
+import { stripBom } from "./text.js";
 
 export interface IosUsbBackendConfig {
   /** Path to the go-ios binary, or just "ios" when it is on PATH. */
@@ -30,6 +31,17 @@ export interface MockBackendConfig {
   deviceName: string;
 }
 
+export interface MonitorConfig {
+  /** Start the live monitor whenever `serve` runs. */
+  enabled: boolean;
+  host: string;
+  port: number;
+  /** Capture rate cap. Screenshots are only pushed when pixels change. */
+  fps: number;
+  /** Allow pause/resume from the browser page (token-gated). */
+  control: boolean;
+}
+
 export interface KatoptronConfig {
   backend: BackendName | "auto";
   stateDir: string;
@@ -46,6 +58,7 @@ export interface KatoptronConfig {
   mcp: {
     maxElements: number;
   };
+  monitor: MonitorConfig;
 }
 
 export interface LoadedConfig {
@@ -80,6 +93,13 @@ export const DEFAULT_CONFIG: KatoptronConfig = {
   mcp: {
     maxElements: 200,
   },
+  monitor: {
+    enabled: false,
+    host: "127.0.0.1",
+    port: 8789,
+    fps: 2,
+    control: true,
+  },
 };
 
 function mergeDeep<T>(base: T, override: unknown): T {
@@ -113,7 +133,7 @@ export async function loadConfig(cwd = process.cwd()): Promise<LoadedConfig> {
   for (const candidate of candidatePaths(cwd)) {
     if (!existsSync(candidate)) continue;
     const raw = await readFile(candidate, "utf8");
-    const parsed = JSON.parse(raw) as Partial<KatoptronConfig>;
+    const parsed = JSON.parse(stripBom(raw)) as Partial<KatoptronConfig>;
     const merged = mergeDeep(DEFAULT_CONFIG, parsed);
     const rootDir = path.dirname(candidate);
     return { config: absolutize(merged, rootDir), source: candidate, rootDir };

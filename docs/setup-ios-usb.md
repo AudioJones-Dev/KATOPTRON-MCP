@@ -153,6 +153,21 @@ node dist\cli\main.js shot --out after.png
 
 Then the same through MCP: `device_status` → `device_observe` → `device_tap @eN` → `device_observe`.
 
+## Step 6 — Watch it on screen
+
+```powershell
+node dist\cli\main.js serve --backend ios-usb --monitor
+```
+
+Open the URL printed on stderr (it includes a control token). The page shows the
+live screen and each guarded call; Pause writes the same `.katoptron\PAUSED`
+kill switch the policy already enforces. It is supervision, not a second way to
+tap: the image is not clickable. See [monitor.md](monitor.md).
+
+If the fps chip shows `error`, hover it for the capture failure — usually the
+phone locked or WDA went away. Without WDA, each frame spawns `ios screenshot`,
+so keep `--monitor-fps 1`.
+
 ---
 
 ## Troubleshooting

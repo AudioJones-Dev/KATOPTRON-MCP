@@ -2,6 +2,8 @@
 
 Ordered by what actually unblocks people, not by novelty. Nothing here is promised; the list is a design record.
 
+Already shipped in 0.1.0: the live monitor (`serve --monitor`, `katoptron monitor`) with a screen stream, action feed and kill switch. Its open ends are listed as item 7.
+
 ## 0.1.x — make the real-device path boring
 
 1. **Field validation on hardware.** Run the go-ios + WDA path against several iOS versions and record the exact working flags for `ios screenshot`, `ios runwda` and `ios tunnel`. Turn that into a tested matrix in `docs/setup-ios-usb.md`. The code is written to the documented APIs; the matrix is what proves it.
@@ -9,7 +11,8 @@ Ordered by what actually unblocks people, not by novelty. Nothing here is promis
 3. **Foreground-app policy.** `blockedApps` currently applies only to `device_launch_app`. WDA exposes `/wda/activeAppInfo`; checking it before every mutation would refuse taps inside Wallet or Messages even when the app was opened by a link. Best effort (the endpoint is missing on some WDA builds), but a large safety win.
 4. **Pinch, rotate, multi-touch.** WDA supports multi-finger gestures. The contract needs a `gesture` call that does not pretend to be a swipe.
 5. **Pasteboard without exposing secrets.** WDA has `getPasteboard`/`setPasteboard`. The useful direction is *paste-only*: the human copies a password on the phone, the agent long-presses the field and taps Paste. The secret never enters the model's context. This is a better answer than guarded text patterns for credentials.
-6. **Real human approval via MCP elicitation.** Confirmation tokens are currently handed to the model, which makes them a speed bump (see [security](security.md)). MCP's `elicitation` lets the server ask the *client* to prompt the human, and only a client-generated approval unlocks the action. This is the correct fix and should replace token-in-tool-result for high-risk actions.
+6. **Real human approval via MCP elicitation.** Confirmation tokens are currently handed to the model, which makes them a speed bump (see [security](security.md)). MCP's `elicitation` lets the server ask the *client* to prompt the human, and only a client-generated approval unlocks the action. This is the correct fix and should replace token-in-tool-result for high-risk actions. The monitor is a stopgap: it can show the request and pause, not approve.
+7. **Monitor hardening.** Optional shared-secret auth for viewing, H.264 or a perceptual delta instead of full PNG frames at high fps, and a read-only "click to identify" mode that highlights the element under the cursor without acting on it.
 
 ## 0.2 — control without a developer account
 

@@ -9,6 +9,7 @@ import {
   KatoptronError,
   PolicyDeniedError,
 } from "../core/errors.js";
+import { EventBus } from "../core/events.js";
 import { RecordingSession, FlowStore } from "../core/flows.js";
 import { NoteStore } from "../core/notes.js";
 import { Policy } from "../core/policy.js";
@@ -33,6 +34,8 @@ export class KatoptronRuntime {
   readonly notes: NoteStore;
   readonly flows: FlowStore;
   readonly policy: Policy;
+  /** Live feed for the monitor. Never a substitute for the audit log. */
+  readonly events = new EventBus();
   readonly config: KatoptronConfig;
   readonly configSource: string;
   readonly screenshotsDir: string;
@@ -130,15 +133,27 @@ export class KatoptronRuntime {
       });
 
       const result = await run();
+      const durationMs = Date.now() - started;
+      const detail = summarizeArgs(context.args ?? {});
+      const text = context.text !== undefined ? digestText(context.text) : undefined;
 
       void this.audit.write({
         sessionId: this.sessionId,
         backend: this.config.backend,
         action: context.action,
         outcome: "ok",
-        durationMs: Date.now() - started,
-        detail: summarizeArgs(context.args ?? {}),
-        ...(context.text !== undefined ? { text: digestText(context.text) } : {}),
+        durationMs,
+        detail,
+        ...(text !== undefined ? { text } : {}),
+      });
+
+      this.events.publish({
+        kind: "action",
+        action: context.action,
+        outcome: "ok",
+        durationMs,
+        detail,
+        ...(text !== undefined ? { text } : {}),
       });
 
       return result;
@@ -149,18 +164,35 @@ export class KatoptronRuntime {
           : error instanceof PolicyDeniedError
             ? "denied"
             : "error";
+      const durationMs = Date.now() - started;
+      const detail = summarizeArgs(context.args ?? {});
+      const text = context.text !== undefined ? digestText(context.text) : undefined;
+      const errorDetail =
+        error instanceof KatoptronError
+          ? { code: error.code, message: error.message }
+          : { code: "error", message: String(error) };
+
       void this.audit.write({
         sessionId: this.sessionId,
         backend: this.config.backend,
         action: context.action,
         outcome,
-        durationMs: Date.now() - started,
-        detail: summarizeArgs(context.args ?? {}),
-        ...(context.text !== undefined ? { text: digestText(context.text) } : {}),
-        ...(error instanceof KatoptronError
-          ? { error: { code: error.code, message: error.message } }
-          : { error: { code: "error", message: String(error) } }),
+        durationMs,
+        detail,
+        ...(text !== undefined ? { text } : {}),
+        error: errorDetail,
       });
+
+      this.events.publish({
+        kind: "action",
+        action: context.action,
+        outcome,
+        durationMs,
+        detail,
+        ...(text !== undefined ? { text } : {}),
+        error: errorDetail,
+      });
+
       throw error;
     }
   }

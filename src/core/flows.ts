@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { KatoptronError } from "./errors.js";
 import { elementText, findElements, flatten, resolveTapTarget } from "./elements.js";
+import { stripBom } from "./text.js";
 import type { Policy } from "./policy.js";
 import type {
   ActionKind,
@@ -87,7 +88,7 @@ export class FlowStore {
         available.length > 0 ? `Available flows: ${available.join(", ")}` : "Record one first.",
       );
     }
-    return JSON.parse(await readFile(file, "utf8")) as Flow;
+    return JSON.parse(stripBom(await readFile(file, "utf8"))) as Flow;
   }
 
   async list(): Promise<string[]> {

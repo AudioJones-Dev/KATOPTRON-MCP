@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import type { KatoptronConfig } from "../core/config.js";
 import { createBackend } from "../core/registry.js";
 import { BACKEND_NAMES } from "../core/types.js";
+import { stripBom } from "../core/text.js";
 
 interface Check {
   name: string;
@@ -39,11 +40,22 @@ export async function doctor(
     name: "permissions",
     ok: existsSync(config.policyFile),
     detail: existsSync(config.policyFile)
-      ? `${config.policyFile} (mode ${JSON.parse(await import("node:fs/promises").then((fs) => fs.readFile(config.policyFile, "utf8"))).mode ?? "act"})`
+      ? `${config.policyFile} (mode ${JSON.parse(stripBom(await import("node:fs/promises").then((fs) => fs.readFile(config.policyFile, "utf8")))).mode ?? "act"})`
       : `${config.policyFile} missing, so built-in defaults apply`,
     hints: existsSync(config.policyFile)
       ? []
       : ["Run `katoptron init` to write a starter permissions.json you can edit."],
+  });
+
+  checks.push({
+    name: "monitor",
+    ok: true,
+    detail: config.monitor.enabled
+      ? `http://${config.monitor.host}:${config.monitor.port}/ (starts with serve)`
+      : "off (opt-in)",
+    hints: config.monitor.enabled
+      ? []
+      : ["Live screen: `katoptron serve --monitor`, or `katoptron monitor` on its own."],
   });
 
   for (const name of BACKEND_NAMES) {

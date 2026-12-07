@@ -8,17 +8,20 @@ import { describePolicy } from "../core/policy.js";
 import { createBackend } from "../core/registry.js";
 import { BACKEND_NAMES, type BackendName, type DeviceKey } from "../core/types.js";
 import { runFlow, stepAction, type Flow } from "../core/flows.js";
+import { VERSION } from "../core/version.js";
+import { stripBom } from "../core/text.js";
 import { KatoptronRuntime } from "../mcp/runtime.js";
 import { serveHttp, serveStdio } from "../mcp/server.js";
+import { startMonitor, type MonitorOptions } from "../monitor/server.js";
 import { writeDefaultFiles } from "./init.js";
 import { doctor } from "./doctor.js";
-
-const VERSION = "0.1.0";
 
 const HELP = `katoptron ${VERSION} — an MCP server that drives a real iPhone from a Windows PC.
 
 Usage
   katoptron serve [--http] [--port 8788] [--host 127.0.0.1] [--backend ios-usb|vibeview|mock]
+                  [--monitor] [--monitor-port 8789] [--monitor-host 127.0.0.1] [--monitor-fps 2]
+  katoptron monitor [--port 8789] [--host 127.0.0.1] [--fps 2] [--no-control]
   katoptron doctor [--json]
   katoptron init [--force]
   katoptron status
@@ -117,6 +120,32 @@ async function makeRuntime(flags: Record<string, string | boolean>): Promise<Kat
   return new KatoptronRuntime({ ...loaded, config });
 }
 
+function numeric(value: string | undefined, fallback: number, name: string): number {
+  if (value === undefined) return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) throw new Error(`--${name} expects a number, got "${value}".`);
+  return parsed;
+}
+
+/**
+ * Precedence: --no-monitor beats everything, then --monitor, then the config
+ * file. A monitor that starts silently would open a port nobody asked for, so
+ * it is off unless enabled here or in katoptron.config.json.
+ */
+function monitorOptions(
+  config: KatoptronConfig,
+  flags: Record<string, string | boolean>,
+): MonitorOptions | undefined {
+  if (flagBool(flags, "no-monitor")) return undefined;
+  if (!flagBool(flags, "monitor") && !config.monitor.enabled) return undefined;
+  return {
+    host: flagString(flags, "monitor-host") ?? config.monitor.host,
+    port: Math.trunc(numeric(flagString(flags, "monitor-port"), config.monitor.port, "monitor-port")),
+    fps: numeric(flagString(flags, "monitor-fps"), config.monitor.fps, "monitor-fps"),
+    control: config.monitor.control,
+  };
+}
+
 function parseTapTarget(
   positionals: string[],
   flags: Record<string, string | boolean>,
@@ -163,13 +192,42 @@ async function main(): Promise<number> {
 
       case "serve": {
         const runtime = await makeRuntime(flags);
+        const monitor = monitorOptions(runtime.config, flags);
         if (flagBool(flags, "http")) {
           const port = Number(flagString(flags, "port") ?? 8788);
           const host = flagString(flags, "host") ?? "127.0.0.1";
-          await serveHttp(runtime, { host, port });
+          await serveHttp(runtime, { host, port, ...(monitor ? { monitor } : {}) });
         } else {
-          await serveStdio(runtime);
+          await serveStdio(runtime, monitor ? { monitor } : {});
         }
+        return 0;
+      }
+
+      case "monitor": {
+        const loaded = await loadConfig();
+        const { config } = await configForFlags(flags);
+        const runtime = new KatoptronRuntime({ ...loaded, config });
+        const handle = await startMonitor(runtime, {
+          host: flagString(flags, "host") ?? config.monitor.host,
+          port: Math.trunc(numeric(flagString(flags, "port"), config.monitor.port, "port")),
+          fps: numeric(flagString(flags, "fps"), config.monitor.fps, "fps"),
+          control: !flagBool(flags, "no-control"),
+        });
+        process.stderr.write(`  token ${handle.token}\nPress Ctrl+C to stop.\n`);
+
+        let closing = false;
+        const shutdown = async (): Promise<void> => {
+          if (closing) return;
+          closing = true;
+          await handle.close();
+          await runtime.close();
+          process.exit(0);
+        };
+        process.on("SIGINT", () => void shutdown());
+        process.on("SIGTERM", () => void shutdown());
+        await new Promise<void>(() => {
+          /* stays alive while the monitor server is listening */
+        });
         return 0;
       }
 
@@ -323,7 +381,7 @@ async function main(): Promise<number> {
           const file = positionals[1];
           if (!file) throw new Error("flow import <file.json>");
           const raw = await readFile(path.resolve(file), "utf8");
-          const parsed = JSON.parse(raw) as Partial<Flow>;
+          const parsed = JSON.parse(stripBom(raw)) as Partial<Flow>;
           if (typeof parsed.name !== "string" || parsed.name.trim() === "") {
             throw new Error("The flow file needs a non-empty \"name\".");
           }
