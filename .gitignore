@@ -1,0 +1,13 @@
+﻿node_modules/
+dist/
+*.tsbuildinfo
+
+# Local runtime state: audit log, screenshots, recorded flows, notes
+.katoptron/
+
+# Never commit credentials or tokens
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision

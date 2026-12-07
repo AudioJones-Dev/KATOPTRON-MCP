@@ -1,0 +1,20 @@
+{
+  "mode": "act",
+  "actions": {
+    "launchApp": "confirm",
+    "alert": "allow",
+    "flow.run": "allow"
+  },
+  "blockedApps": ["com.apple.Passbook"],
+  "blockedBundlePrefixes": [],
+  "maxActionsPerMinute": 60,
+  "guardedTextPatterns": [
+    "password",
+    "passphrase",
+    "seed phrase",
+    "recovery phrase",
+    "\\b\\d{6}\\b",
+    "\\bsk-[A-Za-z0-9]{16,}\\b"
+  ],
+  "killSwitchFile": ".katoptron/PAUSED"
+}

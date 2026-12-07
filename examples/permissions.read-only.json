@@ -1,0 +1,19 @@
+{
+  "mode": "read_only",
+  "blockedApps": [
+    "com.apple.Passbook",
+    "com.apple.mobilemail",
+    "com.apple.MobileSMS"
+  ],
+  "blockedBundlePrefixes": ["com.apple."],
+  "maxActionsPerMinute": 60,
+  "guardedTextPatterns": [
+    "password",
+    "passphrase",
+    "seed phrase",
+    "recovery phrase",
+    "\\b\\d{6}\\b",
+    "\\bsk-[A-Za-z0-9]{16,}\\b"
+  ],
+  "killSwitchFile": ".katoptron/PAUSED"
+}

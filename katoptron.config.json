@@ -1,0 +1,26 @@
+{
+  "backend": "auto",
+  "stateDir": ".katoptron",
+  "screenshotsDir": ".katoptron/screenshots",
+  "notesDir": ".katoptron/notes",
+  "flowsDir": ".katoptron/flows",
+  "policyFile": "permissions.json",
+  "auditFile": ".katoptron/audit.jsonl",
+  "backends": {
+    "ios-usb": {
+      "goIosPath": "ios",
+      "wdaUrl": "http://127.0.0.1:8100",
+      "screenshotTimeoutMs": 20000
+    },
+    "vibeview": {
+      "command": "vibeview",
+      "waitForSessionMs": 180000
+    },
+    "mock": {
+      "deviceName": "Mock iPhone"
+    }
+  },
+  "mcp": {
+    "maxElements": 200
+  }
+}

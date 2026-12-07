@@ -1,0 +1,13 @@
+{
+  "name": "notes-search",
+  "description": "Open Notes, type a search term, and verify a known note is visible.",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "steps": [
+    { "kind": "key", "key": "home" },
+    { "kind": "tap", "target": { "by": "label", "value": "Notes" } },
+    { "kind": "tap", "target": { "by": "label", "value": "Search" } },
+    { "kind": "type", "text": "milk" },
+    { "kind": "expectText", "text": "Groceries" }
+  ]
+}

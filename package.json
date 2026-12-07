@@ -1,0 +1,69 @@
+{
+  "name": "katoptron-mcp",
+  "version": "0.1.0",
+  "description": "An MCP server that lets an AI agent drive a real iPhone from a Windows PC.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AudioJones-Dev/KATOPTRON-MCP.git"
+  },
+  "homepage": "https://github.com/AudioJones-Dev/KATOPTRON-MCP#readme",
+  "bugs": {
+    "url": "https://github.com/AudioJones-Dev/KATOPTRON-MCP/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "iphone",
+    "ios",
+    "windows",
+    "automation",
+    "webdriveragent",
+    "go-ios"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "katoptron": "dist/cli/main.js"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "config",
+    "examples",
+    "LICENSE",
+    "SKILL.md",
+    "README.md",
+    "DESIGN.md"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
+    "watch": "tsc -p tsconfig.json --watch",
+    "start": "node dist/cli/main.js serve",
+    "dev": "node dist/cli/main.js serve",
+    "test": "node --test dist/tests",
+    "doctor": "node dist/cli/main.js doctor",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "cross-spawn": "^7.0.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cross-spawn": "^6.0.6",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}
