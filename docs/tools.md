@@ -165,7 +165,7 @@ The token is a salted hash of the exact action and arguments. Reusing it for dif
 
 ## Client configuration
 
-Use absolute paths. On Windows, JSON strings need escaped backslashes.
+Install globally (`npm install -g katoptron-mcp`) and the `katoptron` command is on your `PATH`. If you run from a checkout instead, replace `katoptron` with `node` and put the absolute path to `dist\cli\main.js` first in `args`. On Windows, JSON strings need escaped backslashes.
 
 ### Claude Desktop / Claude Code
 
@@ -175,8 +175,8 @@ Use absolute paths. On Windows, JSON strings need escaped backslashes.
 {
   "mcpServers": {
     "iphone": {
-      "command": "node",
-      "args": ["E:\\DEV PROJECTS\\IPHONE WINDOWS MCP\\dist\\cli\\main.js", "serve"],
+      "command": "katoptron",
+      "args": ["serve"],
       "env": {
         "KATOPTRON_BACKEND": "ios-usb"
       }
@@ -193,8 +193,8 @@ Use absolute paths. On Windows, JSON strings need escaped backslashes.
 {
   "mcpServers": {
     "iphone": {
-      "command": "node",
-      "args": ["E:\\DEV PROJECTS\\IPHONE WINDOWS MCP\\dist\\cli\\main.js", "serve", "--backend", "mock"]
+      "command": "katoptron",
+      "args": ["serve", "--backend", "mock"]
     }
   }
 }
@@ -206,8 +206,8 @@ Use absolute paths. On Windows, JSON strings need escaped backslashes.
 
 ```toml
 [mcp_servers.katoptron]
-command = "node"
-args = ["E:\\DEV PROJECTS\\IPHONE WINDOWS MCP\\dist\\cli\\main.js", "serve"]
+command = "katoptron"
+args = ["serve"]
 ```
 
 ### Streamable HTTP

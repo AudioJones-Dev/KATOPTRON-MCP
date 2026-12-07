@@ -19,7 +19,7 @@ The honest summary: **screenshots work on Windows today with only a USB cable; i
 ## Quick start (no iPhone)
 
 ```bash
-git clone <this repo> katoptron
+git clone https://github.com/AudioJones-Dev/KATOPTRON-MCP.git katoptron
 cd katoptron
 npm install
 npm run build
@@ -36,12 +36,14 @@ node dist/cli/main.js serve --backend mock
 {
   "mcpServers": {
     "iphone": {
-      "command": "node",
-      "args": ["E:\\DEV PROJECTS\\IPHONE WINDOWS MCP\\dist\\cli\\main.js", "serve", "--backend", "mock"]
+      "command": "katoptron",
+      "args": ["serve", "--backend", "mock"]
     }
   }
 }
 ```
+
+Or, without a global install, point at the checkout: `"command": "node"`, `"args": ["C:\\\\path\\\\to\\\\katoptron\\\\dist\\\\cli\\\\main.js", "serve", "--backend", "mock"]`.
 
 Then ask the agent to "open Notes and search for milk". The mock backend is a small deterministic iPhone (home → Settings → General, Mail, Notes) that exercises every layer for real: refs, policy, audit, flows, screenshots.
 
