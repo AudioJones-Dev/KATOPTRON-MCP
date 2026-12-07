@@ -114,10 +114,10 @@ src/backends    ios-usb (go-ios + WDA), vibeview, mock
 src/mcp         runtime (one device + policy + audit), tools, server (stdio/HTTP)
 src/cli         main, doctor, init
 src/tests       policy, element/WDA parsing, flows, fake-WDA integration
-docs            setup, tools, backends, security, roadmap
+docs            setup, tools, backends, security, deployment, roadmap
 ```
 
-Architecture and trade-offs: [DESIGN.md](DESIGN.md). Backend capability matrix: [docs/backends.md](docs/backends.md). Future routes (BLE HID keyboard, Full Keyboard Access, ESP32 dongle): [docs/roadmap.md](docs/roadmap.md).
+Architecture and trade-offs: [DESIGN.md](DESIGN.md). Backend capability matrix: [docs/backends.md](docs/backends.md). Future routes (BLE HID keyboard, Full Keyboard Access, ESP32 dongle): [docs/roadmap.md](docs/roadmap.md). What breaks when someone installs this, and the shortest honest path: [docs/deployment.md](docs/deployment.md).
 
 ## Status
 

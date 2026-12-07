@@ -189,6 +189,8 @@ What is *not* covered: a physical iPhone. The code is written against the docume
 6. **HTTP transport is stateless and unauthenticated.** Bind it to localhost (the default) or put it behind a proxy that authenticates. It grants full device control to anyone who can reach `/mcp`.
 7. **Audit redaction is pattern-based.** Text that looks ordinary is logged as a hash, but the audit also records labels and coordinates, which can themselves be sensitive.
 
+Deployment gaps — signing, config discovery, one-session-per-device, publishing — are tracked separately in [docs/deployment.md](docs/deployment.md), because they are about installing this thing rather than designing it.
+
 ## 13. Extension points
 
 - **New backend**: implement `DeviceBackend` + `DeviceSession`, add it to `BackendName`, `registry.ts`, `config.ts`, and `doctor`. The MCP layer needs no change.

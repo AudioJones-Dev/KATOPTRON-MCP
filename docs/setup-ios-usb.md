@@ -20,6 +20,8 @@ mode         observe only
 
 and every mutating tool returns an `unsupported_capability` error naming the missing step.
 
+> **Read this first:** WDA must be *signed*, and a free Apple ID signature expires after **7 days**. A working setup decays weekly unless you re-sign or use a paid account. The full list of what breaks outside this machine is in [deployment.md](deployment.md).
+
 ---
 
 ## Step 1 — Make Windows see the phone
